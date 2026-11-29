@@ -49,7 +49,7 @@
     "node": ">=18"
   },
   "hazel": {
-    "commit": "2c4a61560f22850146835684331f33992d21e9a6",
+    "commit": "75f06dc1a8d320a353fa625344a3ceadfec7c716",
     "branch": "hazeljs",
     "pr": "https://github.com/hazelgrove/hazel/pull/2857"
   }
