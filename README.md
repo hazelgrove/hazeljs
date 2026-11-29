@@ -52,7 +52,7 @@ npm install hazeljs
 Or in a web page, from a CDN that serves npm packages:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/hazeljs@0.0.14/hazel-lib.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-lib.js"></script>
 <script>
   console.log(Hazel.run("1 + 2").value); // 3
 </script>
@@ -129,6 +129,7 @@ Hazel remembers the texts of the last program it read, so after one module chang
 | `Hazel.analyzeProgram(spec)` | `{ ok, errors, holes, programHoles, incomplete, programIncomplete, ms }` for a program of modules |
 | `Hazel.runProgram(spec)` | the same, and `value` |
 | `Hazel.jitProgram(spec)`, `Hazel.compileProgram(spec)` | `analyzeProgram`'s fields, and `jit`'s or `compile`'s |
+| `Hazel.jitProgramSaved(spec)` | `jitProgram`'s, and `saved`: the compiled program as text, to keep and run on the next load without Hazel's statics |
 | `Hazel.development(on)` | while on, what crosses into and out of compiled functions is frozen (below) |
 | `Hazel.version`, `Hazel.build` | the library's label, and the hazelgrove/hazel commit it is built from |
 
@@ -140,7 +141,7 @@ Hazel remembers the texts of the last program it read, so after one module chang
 | `Bool`, `String` | boolean, string | the same |
 | a record `(x = 1, y = 2)` | an object `{x: 1, y: 2}` | the same object |
 | another tuple `(1, true)` | an array `[1, true]` | an array |
-| a list | an array | `null`, or a cell `{$h, $t}` |
+| a list | an array | `null`, a cell `{$h, $n}`, or a segment `{$h, $n, $a, $i}` of an array |
 | a constructor `A`, `B(3)` | `{tag: "A"}`, `{tag: "B", value: 3}` | `{$c: "A"}`, `{$c: "B", $v: 3}` |
 | a function | a JavaScript function: one argument, or a tuple's parts as several | a function of one argument; a named one of a tuple also has `$d`, the parts as arguments |
 | `()` | `null` | |
@@ -170,7 +171,7 @@ For an article or a blog post, `hazel-listings.js` turns each `<pre class="hazel
   | Circle(r) => 3.14159 *. r *. r
   | Rect(w, h) => w *. h
   end</pre>
-<script src="https://cdn.jsdelivr.net/npm/hazeljs@0.0.14/hazel-listings.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-listings.js"></script>
 ```
 
 - **One program per name.** Listings with the same `data-program` are one program: the one without `data-module` is its preamble, each other a module. Go to definition works across them (Ctrl or ⌘-click, F12), and each error shows under the listing it is in.
@@ -190,11 +191,11 @@ The guide, itself such a page: [Hazel Listings in an Article](https://matthewham
 
 ## Is it really Hazel?
 
-What you can check is that `hazel-lib.js` is exactly what Hazel's source compiles to, at a commit you can read. `Hazel.build` names the commit, and so does the `hazel` field of `package.json`: for this release, `2c4a61560f22850146835684331f33992d21e9a6`, on Hazel's branch `hazeljs`.
+What you can check is that `hazel-lib.js` is exactly what Hazel's source compiles to, at a commit you can read. `Hazel.build` names the commit, and so does the `hazel` field of `package.json`: for this release, `75f06dc1a8d320a353fa625344a3ceadfec7c716`, on Hazel's branch `hazeljs`.
 
-- **Rebuild it and compare:** with a clone of [hazelgrove/hazel](https://github.com/hazelgrove/hazel) and its toolchain, `scripts/verify-build.sh path/to/hazel` builds that commit as Hazel's Deploy workflow does and compares the files. Every byte matches except one comment line, `//# buildInfo:`, where js_of_ocaml names its version. Without that line, this release's file has the SHA-256 `1aca6509cf8e22d7a33452c21e944e739ed295bb7d03a3778346ccfa34ab1767`.
+- **Rebuild it and compare:** with a clone of [hazelgrove/hazel](https://github.com/hazelgrove/hazel) and its toolchain, `scripts/verify-build.sh path/to/hazel` builds that commit as Hazel's Deploy workflow does and compares the files. Every byte matches except one comment line, `//# buildInfo:`, where js_of_ocaml names its version. Without that line, this release's file has the SHA-256 `96a3ec6dbdf75bbfd3d48d11cd9b1fc38ea9b4d1d4f0bbe715c68ef14936a5cf`.
 - **Or let GitHub rebuild it:** this repository's **Verify hazel-lib.js** workflow runs the same script on GitHub's machines, from a fresh clone of Hazel, and anyone can run it.
-- **Hazel's own CI built it too:** Hazel's deploy of that commit ([run 45650029904](https://github.com/hazelgrove/hazel/actions/runs/45650029904)) is this release's file, byte for byte, served at `https://build.hazel.org/hazeljs/hazel-lib.js` until the branch moves on.
+- **Hazel's own CI built it too:** Hazel's deploy of that commit ([run 46301235907](https://github.com/hazelgrove/hazel/actions/runs/46301235907)) is this release's file, byte for byte, served at `https://build.hazel.org/hazeljs/hazel-lib.js` until the branch moves on.
 
 That shows where the file came from, not that the code at that commit does what you want; for that, read it, or trust the people who wrote it.
 

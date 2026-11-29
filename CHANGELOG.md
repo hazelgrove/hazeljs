@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.0.15 (2026-11-29)
+
+**For the pages of hazeljs-examples, whose numbers are now Floats** (Matthew, 2026-11-29: "Yes, merge it", to the alias fix going to npm for the pages). Their edited rules and their `?interpreted` mode run on this package from a CDN, and 0.0.14 and earlier read a whole number from JavaScript as an `Int` where the program declares a `Float`, so the Float rules stopped interpreted.
+
+- **An interpreted call of a function typed on its `let` reads its arguments by that type** (`let step : (State, Float) -> State = fun (s, dt) -> ...`), **and through the program's type aliases** (`type Game = (...)`, `let robot : Game -> Float = ...`). A whole number from JavaScript is a `Float` where the type wants one. Before, it came in as an `Int` and the interpreter stopped on it (Snake's robot gave a stuck `Int 1 == 1.`).
+- **A page's array crosses into compiled code as a segment of itself:** no cells, and, where its elements cross as themselves (numbers, strings, booleans, records of plain values), no copy. A list that is a segment from its start comes back as its own array. Compiled code's own shapes change with it: a list is `null`, a cell `{$h, $n}`, or a segment `{$h, $n, $a, $i}` of an array.
+- **`Hazel.jitProgramSaved(spec)`:** `jitProgram`'s answer, and the program as text a page can keep and run on its next load without Hazel's statics, which are nearly all of a build (Gnome world's rules: 6.4 s to build cold in Node, 7 ms to run again from the text). In `index.d.ts` and `index.mjs`.
+- **Big `Int`s:** one past 2^31 from JavaScript comes in whole, and one past 2^53 goes out a `BigInt`.
+- **hazel-jit** (hazelgrove/hazel#2859): code with holes compiles in mixed mode, an argument's hole carried unopened; casts by the interpreter's own cast step; `Int` division as `Math.trunc(a / b) + 0` (exact for safe integers, never `-0`, twice as fast); `Int` arithmetic on numbers written out folded at compile time. Its agreement with the interpreter is checked in Hazel's CI: the evaluator's programs, mixed mode's, and 2,000 random programs, each compiled and compared.
+- **The converters** link a page's object in their memo only for a conversion that copied 16 list elements or more, so a page that makes its arrays fresh each call does not pay to link them.
+
+**On the games of hazeljs-examples, now in Floats** (Hazel reports, report 072, "The state of hazel-jit"): through `jitProgram`, the 14 games' Hazel takes 4.0 times their plain JavaScript's time (the geometric mean over each game's own run), from 1.1 times (Pinball) to 15 times (Star wave); interpreted, 3,670 times the jit's. Every answer is the same as the Int rules' compiled code gives.
+
+**For a page that keeps compiled code** (the output of `compile`, with its converters): it keeps working as it is, since its runtime is in the file with it. When it compiles again with 0.0.15, its converters read a list's tail as `.$n` where they read `.$t`, and a list may be a segment.
+
+`hazel-lib.js` and `editor/` are built from hazelgrove/hazel at `75f06dc1a8` (branch `hazeljs`, [#2857](https://github.com/hazelgrove/hazel/pull/2857), which merges `hazel-jit`, [#2859](https://github.com/hazelgrove/hazel/pull/2859), at `36ba048732`), in one run of the **Build hazel-lib.js** workflow ([run 46301440999](https://github.com/hazelgrove/hazeljs/actions/runs/46301440999)). `hazel-lib.js` is byte for byte the file Hazel's own deploy of that commit serves ([run 46301235907](https://github.com/hazelgrove/hazel/actions/runs/46301235907)), its `//# buildInfo` line too: SHA-256 `96a3ec6dbdf75bbfd3d48d11cd9b1fc38ea9b4d1d4f0bbe715c68ef14936a5cf` without that line; 2.9 MB, 669 KB gzipped. `editor/` is 68 files, 11.0 MB. Hazel's CI is green on that commit (static checks, fast checks and full tests; [run 46301236058](https://github.com/hazelgrove/hazel/actions/runs/46301236058)). Checked in Node against that build: a function typed on its `let`, one taking an alias's record and one taking a pair, each called with whole numbers where it declares `Float`s, give the same answers through `runProgram` as through `jitProgram` (0.0.14's interpreter stopped on all three); `jitProgramSaved`'s program runs again from its text without Hazel; and compiled lists read `$n`.
+
+Not yet: an `SInt` is still checked at 32 bits in compiled code (64 bits with hazelgrove/hazel#2828).
+
 ## 0.0.14 (2026-11-25)
 
 **Published to npm**, the first version there since 0.0.8, so it brings 0.0.9 through 0.0.13 with it: Hazel's editor in the package, `Hazel.jit` and `Hazel.compile`, the converters by declared type, records as plain objects in compiled code, and `Hazel.development` (Matthew, 2026-11-25: "Build and publish", then "I'm ready to release a new npm package, post merge").

@@ -106,8 +106,9 @@ export interface Compiled {
  * `new Function("$R", js)(eval("(" + runtime + ")"))` is the program's
  * value, in hazel-jit's own shapes (since 0.0.13): a tuple whose every
  * entry is labeled is a plain object by its labels, any other tuple an
- * array, a list is `null` or a cell `{$h, $t}`, and a constructor
- * `{$c, $v}`. Keep the two strings in a file to run the program without
+ * array, a list is `null`, a cell `{$h, $n}` or a segment
+ * `{$h, $n, $a, $i}` of an array (since 0.0.15; a cell was `{$h, $t}`),
+ * and a constructor `{$c, $v}`. Keep the two strings in a file to run the program without
  * Hazel.
  */
 export interface Compilation extends Compiled {
@@ -135,6 +136,25 @@ export interface ProgramCompileResult extends ProgramAnalysis, Compilation {}
 
 export interface ProgramJitResult extends ProgramResult, Compiled {}
 
+/**
+ * `jitProgram`'s answer, and with it, as `saved`, the program as text a
+ * page can keep and run on its next load without Hazel's statics, which
+ * are nearly all of a build (since 0.0.15): hazel-jit's JavaScript and its
+ * runtime, and for each field of the program's value that is a function,
+ * the source of the converters `jitProgram` wraps round it, a factory
+ * `(f, slow) => ` the function a page calls. A page makes the value again as
+ * `const R = eval("(" + saved.runtime + ")"), v = new Function("$R", saved.js)(R);`
+ * `value[k] = (0, eval)(saved.wrap[k])(v[k], slow)`, where `slow(...args)`
+ * is the call the old way, which needs Hazel loaded (only when the
+ * converters meet a value they cannot take, or the compiled code stops).
+ * `wrap` leaves out a field that is not a function or whose types do not
+ * say enough for converters; `saved` is left out when the program did not
+ * compile.
+ */
+export interface ProgramJitSavedResult extends ProgramJitResult {
+  saved?: { js: string; runtime: string; wrap: Record<string, string> };
+}
+
 export interface HazelLib {
   /** The library's own label, for example "0.1 (draft, js-library)". */
   version: string;
@@ -150,6 +170,8 @@ export interface HazelLib {
   jit(text: string): JitResult;
   compileProgram(spec: ProgramSpec): ProgramCompileResult;
   jitProgram(spec: ProgramSpec): ProgramJitResult;
+  /** `jitProgram`, and the program saved as text to run again without Hazel (since 0.0.15). */
+  jitProgramSaved(spec: ProgramSpec): ProgramJitSavedResult;
   /**
    * While on, what a page gives a compiled function and what it gets back
    * are frozen, all the way down, so a page that changes one throws where
@@ -172,4 +194,5 @@ export declare const compile: HazelLib["compile"];
 export declare const jit: HazelLib["jit"];
 export declare const compileProgram: HazelLib["compileProgram"];
 export declare const jitProgram: HazelLib["jitProgram"];
+export declare const jitProgramSaved: HazelLib["jitProgramSaved"];
 export declare const development: HazelLib["development"];
