@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.0.16 (2026-11-30)
+
+**Arrays Hazel writes in place** (Matthew, 2026-11-30: "let's include the experimental mutable cell stuff into the npm package, so we can publish gnome world to tour that code"). Hazel's mutable arrays, cells, objects and actions (hazelgrove/hazel#2873, the language alone) and hazel-jit's compiling of them (#2859) are in the package:
+
+- **A page's typed arrays cross as themselves.** Where a function declares `Floats32`, `Ints32` or `Bytes`, your `Float32Array`, `Int32Array` or `Uint8Array` is passed with no copy. Compiled code reads and writes it in place; interpreted code works on a copy written back when the call returns, and a run stopped at a hole leaves it as it was.
+- **Objects that can be written:** a page's object where the function declares `Obj(T)`, `T` a record type, the same way. `field(o, "n")` is the cell of its field `n`.
+- **Actions:** a function whose declared result is `Act(T)` does its action when called and returns its answer.
+- **The syntax for actions:** `a[i]` reads, `a[i] := v` writes, `let x <- m in e` and `m; e` do one action after another, in a module's text.
+- **The README** has a section, "Arrays Hazel writes in place", whose example was run against this build.
+
+**On Gnome world's water** (hazeljs-examples 0.0.173, `world/rules/WaterAct.hz`, its save check on GitHub's machines): the water's two passes as one action on the page's own arrays, every tile and every block's waking the same as the page's JavaScript, to the bit; 1.7 to 2.0 ms a step, against the JavaScript's 0.28 ms and the same passes written with lists' 5.7 to 7.6 ms. Built and compiled in the page in about 0.2 to 0.3 s.
+
+`hazel-lib.js` and `editor/` are built from hazelgrove/hazel at `f6fe500268` (branch `hazeljs`, [#2857](https://github.com/hazelgrove/hazel/pull/2857), which merges `hazel-jit`, [#2859](https://github.com/hazelgrove/hazel/pull/2859), which merges `cells-and-actions`, [#2873](https://github.com/hazelgrove/hazel/pull/2873)), in one run of the **Build hazel-lib.js** workflow ([run 46491838930](https://github.com/hazelgrove/hazeljs/actions/runs/46491838930)). `hazel-lib.js` is byte for byte the file Hazel's own deploy of that commit serves ([run 46491343075](https://github.com/hazelgrove/hazel/actions/runs/46491343075)), its `//# buildInfo` line too: SHA-256 `e3ac8daf0041a84ce25d6615dd6fdc1083924c9381efc186398908a56f0bb411` without that line; 3.0 MB, 685 KB gzipped. `editor/` is 68 files, 11.1 MB. Hazel's CI on that commit ([run 46491343180](https://github.com/hazelgrove/hazel/actions/runs/46491343180)): static and fast checks green; the full tests were still running as this was written. Checked in Node against that build: the README's example (`[1, 2, 3]` scaled in place to `[2, 4, 6]`); the same function interpreted (`runProgram`), its writes copied back to the page's array; and an `Obj((n = Int, s = String))` whose field `n` an action bumps, the page's own object changed and the action's answer, 42, returned.
+
 ## 0.0.15 (2026-11-29)
 
 **For the pages of hazeljs-examples, whose numbers are now Floats** (Matthew, 2026-11-29: "Yes, merge it", to the alias fix going to npm for the pages). Their edited rules and their `?interpreted` mode run on this package from a CDN, and 0.0.14 and earlier read a whole number from JavaScript as an `Int` where the program declares a `Float`, so the Float rules stopped interpreted.

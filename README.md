@@ -52,7 +52,7 @@ npm install hazeljs
 Or in a web page, from a CDN that serves npm packages:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-lib.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hazeljs@0.0.16/hazel-lib.js"></script>
 <script>
   console.log(Hazel.run("1 + 2").value); // 3
 </script>
@@ -118,6 +118,30 @@ Each module sees the preamble and the modules before it (`Common.greet`), and th
 
 Hazel remembers the texts of the last program it read, so after one module changes, only that module is read again.
 
+### Arrays Hazel writes in place
+
+Hazel has arrays, cells and actions (hazelgrove/hazel#2873): `Floats32`, `Ints32` and `Bytes`; `a[i]` to read an element and `a[i] := v` to write one; `let x <- m in e` and `m; e` to do one action after another. Declare a function's parameter one of those types and your page's own `Float32Array`, `Int32Array` or `Uint8Array` crosses as itself, with no copy, and Hazel writes it:
+
+```js
+const { value } = Hazel.jitProgram({
+  preamble: "",
+  modules: [{ name: "Scale", text: `
+    let by : (Floats32, Float) -> Act(()) = fun (a, k) ->
+      each(0, size(a), fun i -> (let x <- a[i] in a[i] := x *. k))` }],
+  tail: "(by = Scale.by)",
+});
+
+const xs = new Float32Array([1, 2, 3]);
+value.by(xs, 2);   // xs is now [2, 4, 6]
+```
+
+- A function whose declared result is `Act(T)` does its action when called, and you get the answer, a `T`.
+- Compiled code reads and writes your array in place. Interpreted code (`run`, `runProgram`, or a call the jit hands back to the interpreter) works on a copy, written back to your array when the call returns; a run stopped at a hole writes nothing.
+- An object you pass where the function declares `Obj(T)`, `T` a record type, works the same way: `field(o, "n")` is the cell of its field `n`.
+- This is the one exception to "Don't change what crosses" (below): these arrays and objects are meant to change.
+
+Gnome world's water is one such action, `world/rules/WaterAct.hz` in hazeljs-examples: the page hands it its arrays of water, ground and waking blocks each step, and every tile comes out the same as the page's own JavaScript gives, to the bit, in 2 ms a step (the JavaScript's 0.3 ms; the same water written with lists, 6 to 8 ms).
+
 ## API
 
 | Call | Returns |
@@ -145,6 +169,8 @@ Hazel remembers the texts of the last program it read, so after one module chang
 | a constructor `A`, `B(3)` | `{tag: "A"}`, `{tag: "B", value: 3}` | `{$c: "A"}`, `{$c: "B", $v: 3}` |
 | a function | a JavaScript function: one argument, or a tuple's parts as several | a function of one argument; a named one of a tuple also has `$d`, the parts as arguments |
 | `()` | `null` | |
+| `Floats32`, `Ints32`, `Bytes` | your own `Float32Array`, `Int32Array`, `Uint8Array`, no copy | the same array |
+| `Obj(T)`, a record that can be written | your own object, no copy | the same object |
 
 A value going into a Hazel function is read by the type the function declares (`fun s : Shape -> ...`, or `let f : A -> B = ...`): an array is a tuple where the type wants a tuple and a list where it wants a list, an object meets a record's fields by label in any order, and a whole number is a `Float` where a `Float` is wanted. With no type declared, an array is a list and a whole number an `Int`, so declare the parameter's type where a tuple or a `Float` comes from JavaScript.
 
@@ -171,7 +197,7 @@ For an article or a blog post, `hazel-listings.js` turns each `<pre class="hazel
   | Circle(r) => 3.14159 *. r *. r
   | Rect(w, h) => w *. h
   end</pre>
-<script src="https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-listings.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hazeljs@0.0.16/hazel-listings.js"></script>
 ```
 
 - **One program per name.** Listings with the same `data-program` are one program: the one without `data-module` is its preamble, each other a module. Go to definition works across them (Ctrl or ⌘-click, F12), and each error shows under the listing it is in.
